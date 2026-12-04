@@ -1,0 +1,95 @@
+version: 2
+
+updates:
+  # ===== NuGet =====
+  # 版本集中在 Directory.Packages.props（CPM），Dependabot 直接改这一个文件，
+  # 不会散落到 6 个 csproj 里造成版本漂移。
+  - package-ecosystem: "nuget"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+
+    # 分组顺序有意义：Dependabot 按声明顺序匹配，第一个命中的组生效，
+    # 所以要把更具体的组放在前面，否则会被 Microsoft.* 一网打尽。
+    groups:
+      testing:
+        patterns:
+          - "xunit*"
+          - "Microsoft.NET.Test.Sdk"
+          - "Microsoft.Testing.Extensions.*"
+          - "Testcontainers"
+          - "TngTech.ArchUnitNET*"
+        update-types: ["minor", "patch"]
+
+      opentelemetry:
+        patterns:
+          - "OpenTelemetry.*"
+        update-types: ["minor", "patch"]
+
+      serilog:
+        patterns:
+          - "Serilog*"
+        update-types: ["minor", "patch"]
+
+      microsoft:
+        patterns:
+          - "Microsoft.Extensions.*"
+        update-types: ["minor", "patch"]
+
+      # 兜底组：其余包的小版本与补丁合并成一个 PR，避免一次开出十几条
+      other:
+        patterns:
+          - "*"
+        update-types: ["minor", "patch"]
+        exclude-patterns:
+          - "xunit*"
+          - "Microsoft.NET.Test.Sdk"
+          - "Microsoft.Testing.Extensions.*"
+          - "Testcontainers"
+          - "TngTech.ArchUnitNET*"
+          - "OpenTelemetry.*"
+          - "Serilog*"
+          - "Microsoft.Extensions.*"
+
+    ignore:
+      # 本项目 TFM 锁定 net10.0。以下包族 11.x 起要求 net11.0 运行时，
+      # 开出来的 PR 必然编译失败，属于纯噪音。迁移 TFM 时请一并移除此规则。
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        versions: [">= 11.0.0"]
+      - dependency-name: "Microsoft.AspNetCore*"
+        versions: [">= 11.0.0"]
+
+      # TRX 报告扩展的版本必须与 Microsoft.Testing.Platform 主版本严格对齐
+      # （平台版本由 xunit.v3 决定，2.5.2）。跨小版本由平台自己决定，不跟随独立升级。
+      - dependency-name: "Microsoft.Testing.Extensions.TrxReport"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  # ===== GitHub Actions =====
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns:
+          - "*"

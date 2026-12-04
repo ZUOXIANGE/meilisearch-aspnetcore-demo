@@ -142,6 +142,19 @@ dotnet test MeiliShop.slnx -c Debug
 - **必须 Debug**：ArchUnitNET 靠 PDB 解析程序集依赖，Release 下规则会静默失真。
 - **不 mock 检索引擎**：端到端测试真的起 `getmeili/meilisearch:v1.59.0` 容器。GitHub 托管 runner 自带 Docker，这是能跑通的；换到无 Docker 的 runner 需要给这批测试打 trait 并单独分流。
 
+### 依赖维护
+
+`.github/dependabot.yml` 每周一 09:00（Asia/Shanghai）检查一次，NuGet 与 GitHub Actions 分别成组：
+
+- 小版本与补丁按家族合并（`testing` / `opentelemetry` / `serilog` / `microsoft` / `other`），一次最多开 5 个 PR，避免刷屏。
+- 主版本不进组，单独提 PR 由人评估后再合。
+- `Microsoft.EntityFrameworkCore*` 与 `Microsoft.AspNetCore*` 的 `>= 11.0.0` 被显式忽略：项目锁定 `net10.0`，升到 11 必须先迁 TFM，否则开出来的 PR 必然编译失败。迁移时记得一并删掉这条规则。
+- `Microsoft.Testing.Extensions.TrxReport` 不跟随独立升级：它的版本必须与 xunit.v3 拉起的 `Microsoft.Testing.Platform` 主版本对齐。
+
+版本集中在 `Directory.Packages.props`，所以 Dependabot 只改一个文件，不会让 6 个 csproj 各自漂移。
+
+> 安全更新（Dependabot security updates）不由此文件控制，需要在仓库 **Settings → Code security** 里单独开启。
+
 
 ## 已知限制（诚实说明）
 
