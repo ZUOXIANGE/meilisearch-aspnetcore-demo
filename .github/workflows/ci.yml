@@ -29,10 +29,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET（版本由 global.json 决定）
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -43,10 +43,10 @@ jobs:
           docker compose version
 
       - name: Cache NuGet
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          # 版本集中在 Directory.Packages.props，把它作为 key 的一部分，
+          # 版本集中在 Directory.Packages.props，把它作为 key 的一部分：
           # 只改代码不会失效，改包版本一定失效
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'dotnet-tools.json') }}
           restore-keys: |
@@ -62,14 +62,14 @@ jobs:
         run: dotnet build MeiliShop.slnx -c ${{ env.CONFIGURATION }} --no-restore -warnaserror
 
       - name: Test（含 Testcontainers 真实引擎端到端）
-        run: dotnet test MeiliShop.slnx -c ${{ env.CONFIGURATION }} --no-build
+        # -- 之后的参数透传给测试宿主（Microsoft.Testing.Platform），生成 TRX 便于失败时定位
+        run: dotnet test MeiliShop.slnx -c ${{ env.CONFIGURATION }} --no-build -- --report-trx
 
-      - name: 上传测试产物
+      - name: 上传测试报告
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
-          path: |
-            **/TestResults/**
+          path: TestResults/**/*.trx
           retention-days: 7
-          if-no-files-found: ignore
+          if-no-files-found: warn

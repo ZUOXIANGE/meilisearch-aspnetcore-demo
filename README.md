@@ -135,7 +135,7 @@ dotnet test MeiliShop.slnx -c Debug
 | Restore | `dotnet restore MeiliShop.slnx` | 还原依赖，NuGet 包缓存按 `Directory.Packages.props` 哈希 |
 | 格式校验 | `dotnet format whitespace --verify-no-changes` | 拦住换行与空白污染，避免格式 diff 混入功能提交 |
 | Build | `dotnet build -warnaserror` | 警告即错误；IDE0005（多余 using）也在其中生效 |
-| Test | `dotnet test -c Debug` | 44 个测试，含 Testcontainers 拉起的真实 Meilisearch 容器 |
+| Test | `dotnet test -c Debug -- --report-trx` | 44 个测试，含 Testcontainers 拉起的真实 Meilisearch 容器；TRX 作为产物上传 |
 
 两个刻意的选择：
 
