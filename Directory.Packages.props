@@ -1,0 +1,72 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <!-- ===== 运行时 / 框架 ===== -->
+  <ItemGroup>
+    <!-- Meilisearch 官方 .NET 客户端。包 id 是 MeiliSearch（注意大小写与仓库名不同）。
+         0.20.0 (2026-06-23) 是当前稳定版，targets netstandard2.0，兼容 Meilisearch v1.x。
+         0.20 相对 0.15 的关键变化：
+           - SearchAsync<T> 返回 ISearchable<T>（需 cast 到 SearchResult<T> 或 PaginatedSearchResult<T>）
+           - FilterableAttributes 支持 FilterableAttribute 对象（带 features），同时保留 IEnumerable<string> 重载
+           - 异常类型为 MeilisearchApiError / MeilisearchCommunicationError / MeilisearchTimeoutError -->
+    <PackageVersion Include="MeiliSearch" Version="0.20.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.2" />
+    <PackageVersion Include="Asp.Versioning.Http" Version="10.2.3" />
+    <!-- Minimal API 的 OpenAPI 版本分组需要这个包提供 IApiVersionDescriptionProvider -->
+    <PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
+    <!-- AddOpenApi()/WithDocumentPerVersion() 的版本感知重载在这个包里 -->
+    <PackageVersion Include="Asp.Versioning.OpenApi" Version="10.2.3" />
+  </ItemGroup>
+
+  <!-- ===== 数据访问 ===== -->
+  <ItemGroup>
+    <!-- 必须锁 10.0.x：11.0.0 要求 net11.0 运行时，本项目 TFM 为 net10.0 -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+  </ItemGroup>
+
+  <!-- ===== 基础设施抽象（classlib 不自带这些引用） ===== -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
+  </ItemGroup>
+
+  <!-- ===== 校验 ===== -->
+  <ItemGroup>
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+  </ItemGroup>
+
+  <!-- ===== 日志 / 可观测性 ===== -->
+  <ItemGroup>
+    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
+    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+  </ItemGroup>
+
+  <!-- ===== 测试 ===== -->
+  <ItemGroup>
+    <!-- 硬约束：xunit v3（xunit.v3），禁止 v2 -->
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <!-- Testcontainers 核心包即可跑自定义镜像（Meilisearch 无专用模块） -->
+    <PackageVersion Include="Testcontainers" Version="4.17.0" />
+    <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
+  </ItemGroup>
+
+  <!-- ===== 工具链 ===== -->
+  <ItemGroup>
+    <PackageVersion Include="Husky" Version="0.9.1" />
+  </ItemGroup>
+
+</Project>

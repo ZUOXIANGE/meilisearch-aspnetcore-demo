@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MeiliShop.Domain/MeiliShop.Domain.csproj" />
+    <Project Path="src/MeiliShop.Application/MeiliShop.Application.csproj" />
+    <Project Path="src/MeiliShop.Infrastructure/MeiliShop.Infrastructure.csproj" />
+    <Project Path="src/MeiliShop.Api/MeiliShop.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MeiliShop.UnitTests/MeiliShop.UnitTests.csproj" />
+    <Project Path="tests/MeiliShop.ArchTests/MeiliShop.ArchTests.csproj" />
+  </Folder>
+</Solution>

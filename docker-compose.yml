@@ -1,0 +1,21 @@
+services:
+  meilisearch:
+    image: getmeili/meilisearch:v1.59.0
+    container_name: meilishop-meili
+    restart: unless-stopped
+    ports:
+      - "7700:7700"
+    environment:
+      # 开发用 master key；生产必须换成强随机值并从密钥管理注入，禁止入库
+      MEILI_MASTER_KEY: "masterKey"
+      MEILI_ENV: "development"
+      MEILI_NO_ANALYTICS: "true"
+      # 索引任务并发，演示环境建索引时降低内存抖动
+      MEILI_MAX_INDEXING_THREADS: "2"
+    volumes:
+      - meili_data:/meili_data
+    # 不配 healthcheck：官方镜像内不保证有 curl/wget。
+    # 就绪判定交给应用侧（MeilisearchProductIndex.WaitUntilReadyAsync 带退避重试）。
+
+volumes:
+  meili_data:

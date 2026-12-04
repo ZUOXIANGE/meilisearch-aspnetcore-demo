@@ -1,0 +1,23 @@
+{
+  "$schema": "https://alirezanet.github.io/Husky.Net/schema.json",
+  "tasks": [
+    {
+      "name": "format-whitespace",
+      "group": "pre-commit",
+      "command": "dotnet",
+      "args": ["format", "MeiliShop.slnx", "whitespace", "--verify-no-changes", "--verbosity", "quiet"]
+    },
+    {
+      "name": "build",
+      "group": "pre-push",
+      "command": "dotnet",
+      "args": ["build", "MeiliShop.slnx", "-c", "Debug", "--nologo"]
+    },
+    {
+      "name": "test",
+      "group": "pre-push",
+      "command": "dotnet",
+      "args": ["test", "MeiliShop.slnx", "-c", "Debug", "--no-build"]
+    }
+  ]
+}

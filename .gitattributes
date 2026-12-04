@@ -1,0 +1,13 @@
+# 统一使用 LF：与 .editorconfig 的 end_of_line=lf 保持一致，
+# 同时避免 Windows 上 autocrlf 把 .husky 的 shell 脚本转成 CRLF 导致钩子失效。
+* text=auto eol=lf
+
+*.sh    text eol=lf
+*.cs    text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+
+*.png   binary
+*.jpg   binary
+*.gif   binary
+*.ico   binary

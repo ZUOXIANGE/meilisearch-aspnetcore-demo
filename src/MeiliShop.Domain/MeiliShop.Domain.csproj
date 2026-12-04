@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>MeiliShop.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <!-- 领域层零依赖：不引用 EF Core、不引用 Meilisearch SDK、不引用 ASP.NET Core -->
+
+</Project>

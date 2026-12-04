@@ -1,0 +1,5 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# 推送前跑完整构建与测试（含 Testcontainers 集成测试，需要 Docker）
+dotnet husky run --group pre-push

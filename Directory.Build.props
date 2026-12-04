@@ -1,0 +1,36 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <!-- 代码分析：Recommended 档位，仅暴露真实风险，不把风格偏好变成构建噪音 -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+
+    <!-- CA1848: 本示例直接使用 ILogger，不引入 LoggerMessage 源生成
+         CA2007: ASP.NET Core 无 SynchronizationContext，无需 ConfigureAwait
+         CA1031: 后台索引同步需要捕获所有异常并重试
+         CA1000: ApiResponse<T> 上的静态工厂是有意的调用便利性取舍
+         CA1305: Serilog Console sink 的 IFormatProvider 由其内部管理
+         CA1873: 结构化日志的参数计算成本可接受，不为示例引入 LoggerMessage
+         CA1707: 测试方法名使用蛇形命名以表达规则语义
+         CA1303/CA1062/CA1812: 示例代码噪音 -->
+    <NoWarn>$(NoWarn);CA1848;CA2007;CA1031;CA1000;CA1305;CA1873;CA1707;CA1303;CA1062;CA1812;CA1852</NoWarn>
+
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DebugType>portable</DebugType>
+    <!-- ArchUnitNET 依赖 PDB 才能解析依赖关系，Debug 产物必须保留符号 -->
+    <DebugSymbols>true</DebugSymbols>
+  </PropertyGroup>
+
+</Project>

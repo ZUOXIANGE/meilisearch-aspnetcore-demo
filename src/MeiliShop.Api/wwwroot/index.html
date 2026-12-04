@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MeiliShop · 商品检索演示</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #e2e5ea;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-soft: #eef3ff;
+    --danger: #d92d20;
+    --ok: #12805c;
+    --warn: #b54708;
+    --mark-bg: #fde68a;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  header h1 {
+    font-size: 16px;
+    margin: 0;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+  }
+
+  header .sub {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fafbfc;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #9aa3af; }
+  .badge.ok .dot { background: var(--ok); }
+  .badge.err .dot { background: var(--danger); }
+  .badge.ok { color: var(--ok); border-color: #bfe6d5; background: #f2fbf7; }
+  .badge.err { color: var(--danger); border-color: #f6c9c4; background: #fef4f3; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr) 400px;
+    gap: 16px;
+    padding: 16px 20px 40px;
+    align-items: start;
+  }
+
+  @media (max-width: 1280px) {
+    .layout { grid-template-columns: 210px minmax(0, 1fr); }
+    .debug-panel { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .panel h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+
+  .facet-group { margin-bottom: 18px; }
+  .facet-group:last-child { margin-bottom: 0; }
+
+  .facet-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .facet-item input { margin: 0; accent-color: var(--accent); }
+
+  .facet-item .count {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+
+  .facet-list { max-height: 260px; overflow-y: auto; }
+
+  .field { margin-bottom: 10px; }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+
+  input:focus, select:focus {
+    outline: 2px solid var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .search-box { flex: 1; min-width: 240px; position: relative; }
+
+  .search-box input {
+    padding: 10px 12px;
+    font-size: 14px;
+    border-radius: 9px;
+  }
+
+  .meta {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 12px;
+    font-family: var(--mono);
+  }
+
+  .meta strong { color: var(--text); font-weight: 600; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+
+  .card:hover {
+    border-color: #c7d2fe;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, .08);
+  }
+
+  .card .name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .card .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+    min-height: 18px;
+  }
+
+  .card .price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .price { color: var(--danger); font-size: 18px; font-weight: 700; }
+  .price::before { content: "¥"; font-size: 12px; margin-right: 2px; }
+
+  .card .stats {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .tag {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 4px;
+    background: #f1f3f6;
+    color: #4b5563;
+  }
+
+  .tag.promo { background: #fff3e8; color: var(--warn); }
+  .tag.oos { background: #fef4f3; color: var(--danger); }
+
+  mark {
+    background: var(--mark-bg);
+    color: inherit;
+    padding: 0 1px;
+    border-radius: 2px;
+  }
+
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+    font-size: 13px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+
+  button:hover:not(:disabled) { background: #f7f8fa; border-color: #cfd4dc; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  button.primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+
+  .debug-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: sticky;
+    top: 76px;
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+  }
+
+  .debug-panel pre {
+    margin: 0;
+    background: #0f172a;
+    color: #d6e2f5;
+    padding: 10px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-x: auto;
+    max-height: 240px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .debug-panel pre.curl { max-height: 100px; white-space: pre-wrap; }
+
+  .debug-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .debug-head h3 {
+    font-size: 12px;
+    margin: 0;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    font-weight: 600;
+  }
+
+  .copy-btn {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+
+  .status-line {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: #f7f8fa;
+    border: 1px solid var(--border);
+  }
+
+  .code-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 4px;
+    background: #eef3ff;
+    color: var(--accent);
+  }
+
+  .code-pill.err { background: #fef4f3; color: var(--danger); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111827;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+    z-index: 99;
+  }
+
+  .toast.show { opacity: .95; }
+
+  .empty {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text);
+  }
+
+  .checkbox input { accent-color: var(--accent); margin: 0; }
+
+  hr.sep {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 14px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MeiliShop</h1>
+  <span class="sub">ASP.NET Core + Meilisearch 商品检索演示</span>
+  <span class="badge" id="engineBadge"><span class="dot"></span><span id="engineText">检测中</span></span>
+  <span style="flex:1"></span>
+  <a href="/scalar/v1" target="_blank" rel="noopener" style="font-size:12px;color:var(--accent);text-decoration:none">OpenAPI 文档 →</a>
+</header>
+
+<div class="layout">
+
+  <!-- ============ 左：筛选 ============ -->
+  <aside class="panel">
+    <h2>筛选</h2>
+
+    <div class="facet-group">
+      <div class="field">
+        <label>类目</label>
+        <select id="categorySelect">
+          <option value="">全部类目</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="facet-group">
+      <div class="field"><label>品牌（按命中数排序）</label></div>
+      <div class="facet-list" id="brandList">
+        <div class="hint">搜索后显示</div>
+      </div>
+    </div>
+
+    <div class="facet-group">
+      <div class="field"><label>价格区间</label></div>
+      <div class="row">
+        <input type="number" id="priceMin" placeholder="最低" min="0" />
+        <input type="number" id="priceMax" placeholder="最高" min="0" />
+      </div>
+    </div>
+
+    <div class="facet-group">
+      <label class="checkbox" style="margin-bottom:6px">
+        <input type="checkbox" id="inStockOnly" /> 仅看有货
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" id="onSaleOnly" /> 仅看促销
+      </label>
+    </div>
+
+    <hr class="sep" />
+    <button id="resetBtn" style="width:100%">重置全部条件</button>
+  </aside>
+
+  <!-- ============ 中：搜索与结果 ============ -->
+  <main>
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="text" id="q" placeholder="搜索商品名称、品牌、标签…试试「蓝牙耳几」或「AirPds」验证 typo 容错" autocomplete="off" />
+      </div>
+      <select id="sort" style="width:150px">
+        <option value="relevance">相关度优先</option>
+        <option value="price_asc">价格从低到高</option>
+        <option value="price_desc">价格从高到低</option>
+        <option value="sales_desc">销量优先</option>
+        <option value="rating_desc">评分优先</option>
+        <option value="newest">最新上架</option>
+      </select>
+    </div>
+
+    <div class="meta">
+      <span>命中 <strong id="totalHits">-</strong> 条</span>
+      <span>引擎耗时 <strong id="engineMs">-</strong> ms</span>
+      <span>前端耗时 <strong id="clientMs">-</strong> ms</span>
+      <span id="filterHint" style="color:var(--muted)"></span>
+    </div>
+
+    <div id="results" class="cards"></div>
+
+    <div class="pager" id="pager" style="display:none">
+      <button id="prevBtn">上一页</button>
+      <span id="pageInfo" class="hint"></span>
+      <button id="nextBtn">下一页</button>
+    </div>
+  </main>
+
+  <!-- ============ 右：请求调试 + 写入 ============ -->
+  <aside class="debug-panel">
+
+    <section class="panel">
+      <div class="debug-head"><h3>请求</h3><button class="copy-btn" data-copy="url">复制</button></div>
+      <pre id="reqUrl" style="max-height:90px">-</pre>
+
+      <div class="debug-head" style="margin-top:12px"><h3>cURL</h3><button class="copy-btn" data-copy="curl">复制</button></div>
+      <pre class="curl" id="reqCurl">-</pre>
+
+      <div class="status-line" style="margin-top:12px">
+        <span>业务码</span>
+        <span class="code-pill" id="respCode">-</span>
+        <span id="respMsg" style="color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="debug-head"><h3>原始响应</h3><button class="copy-btn" data-copy="json">复制</button></div>
+      <pre id="respJson">等待请求…</pre>
+    </section>
+
+    <section class="panel">
+      <h2>写入商品（验证索引同步）</h2>
+      <div class="row">
+        <div class="field"><label>SKU</label><input type="text" id="newSku" value="TEST-9001" /></div>
+        <div class="field"><label>类目</label><select id="newCategory"></select></div>
+      </div>
+      <div class="field"><label>名称</label><input type="text" id="newName" value="测试商品 · 机械键盘 87 键" /></div>
+      <div class="row">
+        <div class="field"><label>品牌</label><input type="text" id="newBrand" value="Keychron" /></div>
+        <div class="field"><label>价格</label><input type="number" id="newPrice" value="599" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>库存</label><input type="number" id="newStock" value="20" /></div>
+        <div class="field"><label>销量</label><input type="number" id="newSales" value="0" /></div>
+        <div class="field"><label>评分</label><input type="number" id="newRating" value="4.5" step="0.1" max="5" /></div>
+      </div>
+      <div class="field"><label>标签（逗号分隔）</label><input type="text" id="newTags" value="键盘,机械" /></div>
+      <label class="checkbox" style="margin:8px 0">
+        <input type="checkbox" id="newSync" /> sync=true（等待索引任务完成再返回）
+      </label>
+      <button class="primary" id="createBtn" style="width:100%">创建并搜索</button>
+      <p class="hint" style="margin:8px 0 0">
+        不带 sync 时走异步队列（Bounded Channel + 后台消费者），接口先返回；
+        勾选 sync 后请求会等待 Meilisearch 的索引任务完成才响应。
+        本地 44 条数据下两者耗时差异很小——索引任务的异步语义只有在批量写入或引擎繁忙时才会明显。
+      </p>
+    </section>
+
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const API = '/api/v1';
+  const state = {
+    q: '',
+    categoryId: '',
+    brand: '',
+    priceMin: '',
+    priceMax: '',
+    inStock: false,
+    onSale: false,
+    sort: 'relevance',
+    page: 1,
+    pageSize: 12
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let debounceTimer = null;
+  let lastUrl = '';
+  let lastJson = '';
+
+  // ---------- 安全渲染 ----------
+  // 高亮 HTML 来自检索引擎，属于不可信输入。先整体转义，再只还原 <mark> 标签，
+  // 这样即使索引里被写入 <img onerror=...> 也不会执行。
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  const renderHighlight = (highlighted, field, fallback) => {
+    const raw = (highlighted && highlighted[field]) || fallback || '';
+    return escapeHtml(raw)
+      .replaceAll('&lt;mark&gt;', '<mark>')
+      .replaceAll('&lt;/mark&gt;', '</mark>');
+  };
+
+  const money = (value) => Number(value).toFixed(2).replace(/\.00$/, '');
+
+  const toast = (message) => {
+    const el = $('toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+  };
+
+  // ---------- 构建请求 ----------
+  const buildQuery = () => {
+    const params = new URLSearchParams();
+    if (state.q) params.set('q', state.q);
+    if (state.categoryId) params.set('categoryId', state.categoryId);
+    if (state.brand) params.set('brand', state.brand);
+    if (state.priceMin !== '') params.set('priceMin', state.priceMin);
+    if (state.priceMax !== '') params.set('priceMax', state.priceMax);
+    if (state.inStock) params.set('inStock', 'true');
+    if (state.onSale) params.set('onSale', 'true');
+    if (state.sort && state.sort !== 'relevance') params.set('sort', state.sort);
+    params.set('page', String(state.page));
+    params.set('pageSize', String(state.pageSize));
+    return params.toString();
+  };
+
+  const renderDebug = (method, url, body) => {
+    lastUrl = url;
+
+    $('reqUrl').textContent = `${method} ${url}`;
+
+    let curl = `curl -s "${location.origin}${url}"`;
+    if (body) {
+      curl = `curl -s -X ${method} "${location.origin}${url}" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(body)}'`;
+    }
+    $('reqCurl').textContent = curl;
+  };
+
+  const renderResponse = (json, clientMs) => {
+    lastJson = JSON.stringify(json, null, 2);
+    $('respJson').textContent = lastJson;
+    $('clientMs').textContent = clientMs.toFixed(1);
+
+    const code = json.code ?? '-';
+    const pill = $('respCode');
+    pill.textContent = code;
+    pill.className = 'code-pill' + (code === 200 ? '' : ' err');
+    $('respMsg').textContent = json.msg ?? '';
+  };
+
+  // ---------- 渲染结果 ----------
+  const renderResults = (data) => {
+    $('totalHits').textContent = data.totalHits;
+    $('engineMs').textContent = data.processingTimeMs;
+
+    const container = $('results');
+
+    if (!data.hits || data.hits.length === 0) {
+      container.innerHTML = '<div class="empty">没有匹配的商品。试试清空筛选，或搜索「手机」「坚果」。</div>';
+    } else {
+      container.innerHTML = data.hits.map((item) => {
+        const name = renderHighlight(item.highlighted, 'name', item.name);
+        const subtitle = renderHighlight(item.highlighted, 'subtitle', item.subtitle);
+        const tags = (item.tags || []).slice(0, 4)
+          .map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+        const flags = [
+          item.isOnSale ? '<span class="tag promo">促销</span>' : '',
+          item.inStock ? '' : '<span class="tag oos">缺货</span>'
+        ].join('');
+
+        return `
+          <article class="card">
+            <p class="name">${name}</p>
+            <p class="subtitle">${subtitle}</p>
+            <div class="tags">${tags}${flags}</div>
+            <div class="price-row">
+              <span class="price">${money(item.price)}</span>
+              <span class="stats" style="margin-left:auto">
+                <span>销量 ${item.sales}</span>
+                <span>评分 ${item.rating}</span>
+              </span>
+            </div>
+            <div class="stats">
+              <span>${escapeHtml(item.brand)}</span>
+              <span>${escapeHtml(item.categoryName)}</span>
+              <span>库存 ${item.stock}</span>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    // 分页
+    const pager = $('pager');
+    if (data.totalPages > 1) {
+      pager.style.display = 'flex';
+      $('pageInfo').textContent = `第 ${data.page} / ${data.totalPages} 页`;
+      $('prevBtn').disabled = data.page <= 1;
+      $('nextBtn').disabled = data.page >= data.totalPages;
+    } else {
+      pager.style.display = 'none';
+    }
+
+    renderFacets(data.facets || {});
+    renderFilterHint();
+  };
+
+  const renderFacets = (facets) => {
+    const brandFacets = facets.brand || {};
+    const list = $('brandList');
+
+    const entries = Object.entries(brandFacets).sort((a, b) => b[1] - a[1]).slice(0, 15);
+
+    if (entries.length === 0) {
+      list.innerHTML = '<div class="hint">当前条件下无品牌分面</div>';
+      return;
+    }
+
+    list.innerHTML = entries.map(([brand, count]) => `
+      <label class="facet-item">
+        <input type="checkbox" data-brand="${escapeHtml(brand)}" ${state.brand === brand ? 'checked' : ''} />
+        <span>${escapeHtml(brand)}</span>
+        <span class="count">${count}</span>
+      </label>`).join('');
+
+    list.querySelectorAll('input[data-brand]').forEach((input) => {
+      input.addEventListener('change', () => {
+        state.brand = input.checked ? input.dataset.brand : '';
+        state.page = 1;
+        search();
+      });
+    });
+  };
+
+  const renderFilterHint = () => {
+    const active = [];
+    if (state.categoryId) active.push('类目');
+    if (state.brand) active.push('品牌');
+    if (state.priceMin !== '' || state.priceMax !== '') active.push('价格');
+    if (state.inStock) active.push('有货');
+    if (state.onSale) active.push('促销');
+    if (state.q) active.push(`关键词「${state.q}」`);
+
+    $('filterHint').textContent = active.length ? `过滤：${active.join(' · ')}` : '';
+  };
+
+  // ---------- 请求 ----------
+  const search = async () => {
+    const queryString = buildQuery();
+    const url = `${API}/products/search?${queryString}`;
+    renderDebug('GET', url, null);
+
+    const startedAt = performance.now();
+    try {
+      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      const json = await response.json();
+      const clientMs = performance.now() - startedAt;
+
+      renderResponse(json, clientMs);
+
+      if (json.code === 200 && json.data) {
+        renderResults(json.data);
+      } else {
+        $('results').innerHTML = `<div class="empty">请求失败（code ${json.code}）：${escapeHtml(json.msg)}</div>`;
+        $('totalHits').textContent = '-';
+        $('engineMs').textContent = '-';
+      }
+    } catch (error) {
+      $('results').innerHTML = `<div class="empty">网络错误：${escapeHtml(error.message)}</div>`;
+    }
+  };
+
+  const loadEngineStatus = async () => {
+    const badge = $('engineBadge');
+    const text = $('engineText');
+    try {
+      const response = await fetch(`${API}/system/search-status`);
+      const json = await response.json();
+
+      if (json.code === 200 && json.data) {
+        text.textContent = `Meilisearch ${json.data.engineVersion} · ${json.data.numberOfDocuments} 文档`;
+        badge.className = 'badge ' + (json.data.isReady ? 'ok' : 'err');
+      } else {
+        text.textContent = `检索不可用（${json.code}）`;
+        badge.className = 'badge err';
+      }
+    } catch {
+      text.textContent = '检索不可用';
+      badge.className = 'badge err';
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      const response = await fetch(`${API}/products/categories`);
+      const json = await response.json();
+      if (json.code !== 200 || !json.data) return;
+
+      const select = $('categorySelect');
+      const createSelect = $('newCategory');
+
+      json.data.forEach((category) => {
+        const option = document.createElement('option');
+        option.value = category.id;
+        option.textContent = category.name;
+        select.appendChild(option);
+
+        const clone = option.cloneNode(true);
+        createSelect.appendChild(clone);
+      });
+
+      if (json.data.length > 0) createSelect.value = json.data[0].id;
+    } catch { /* 类目加载失败不影响搜索 */ }
+  };
+
+  // ---------- 事件绑定 ----------
+  $('q').addEventListener('input', (event) => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      state.q = event.target.value.trim();
+      state.page = 1;
+      search();
+    }, 300);
+  });
+
+  $('categorySelect').addEventListener('change', (event) => {
+    state.categoryId = event.target.value;
+    state.page = 1;
+    search();
+  });
+
+  $('sort').addEventListener('change', (event) => {
+    state.sort = event.target.value;
+    state.page = 1;
+    search();
+  });
+
+  ['priceMin', 'priceMax'].forEach((id) => {
+    $(id).addEventListener('change', (event) => {
+      state[id] = event.target.value;
+      state.page = 1;
+      search();
+    });
+  });
+
+  $('inStockOnly').addEventListener('change', (event) => {
+    state.inStock = event.target.checked;
+    state.page = 1;
+    search();
+  });
+
+  $('onSaleOnly').addEventListener('change', (event) => {
+    state.onSale = event.target.checked;
+    state.page = 1;
+    search();
+  });
+
+  $('prevBtn').addEventListener('click', () => { state.page -= 1; search(); });
+  $('nextBtn').addEventListener('click', () => { state.page += 1; search(); });
+
+  $('resetBtn').addEventListener('click', () => {
+    Object.assign(state, {
+      q: '', categoryId: '', brand: '', priceMin: '', priceMax: '',
+      inStock: false, onSale: false, sort: 'relevance', page: 1
+    });
+    $('q').value = '';
+    $('categorySelect').value = '';
+    $('priceMin').value = '';
+    $('priceMax').value = '';
+    $('inStockOnly').checked = false;
+    $('onSaleOnly').checked = false;
+    $('sort').value = 'relevance';
+    search();
+  });
+
+  document.querySelectorAll('.copy-btn').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const target = button.dataset.copy;
+      const text = target === 'curl' ? $('reqCurl').textContent
+        : target === 'json' ? lastJson
+        : lastUrl;
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('已复制');
+      } catch {
+        toast('复制失败，请手动选择');
+      }
+    });
+  });
+
+  // 创建商品：演示「写主库 → 同步索引」的两种语义
+  $('createBtn').addEventListener('click', async () => {
+    const body = {
+      sku: $('newSku').value.trim(),
+      name: $('newName').value.trim(),
+      subtitle: '',
+      brand: $('newBrand').value.trim(),
+      categoryId: $('newCategory').value,
+      price: Number($('newPrice').value),
+      stock: Number($('newStock').value),
+      sales: Number($('newSales').value),
+      rating: Number($('newRating').value),
+      description: '',
+      tags: $('newTags').value.split(',').map((t) => t.trim()).filter(Boolean),
+      isOnSale: false
+    };
+
+    const sync = $('newSync').checked;
+    const url = `${API}/products${sync ? '?sync=true' : ''}`;
+    renderDebug('POST', url, body);
+
+    const startedAt = performance.now();
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const json = await response.json();
+      renderResponse(json, performance.now() - startedAt);
+
+      if (json.code === 200) {
+        toast(sync ? '已创建，索引已就绪' : '已创建，索引异步同步中');
+        // 立刻搜一次：sync=true 必然命中；sync=false 可能还查不到
+        state.q = body.name;
+        state.page = 1;
+        $('q').value = body.name;
+        await search();
+        await loadEngineStatus();
+      } else {
+        toast(`创建失败（${json.code}）：${json.msg}`);
+      }
+    } catch (error) {
+      toast(`网络错误：${error.message}`);
+    }
+  });
+
+  // ---------- 启动 ----------
+  (async () => {
+    await loadCategories();
+    await loadEngineStatus();
+    await search();
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- xunit v3 测试项目是可执行项目（硬约束），不是 classlib -->
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>MeiliShop.UnitTests</RootNamespace>
+    <!-- CA1711: xunit 的 ICollectionFixture 约定要求类型带 Collection 后缀
+         xUnit1051: 示例测试不注入 TestContext 取消令牌，保持可读性
+         CS0618: Testcontainers 4.x 的 ContainerBuilder 无参构造仍可用，仅提示迁移 -->
+    <NoWarn>$(NoWarn);CA1711;xUnit1051;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MeiliShop.Domain\MeiliShop.Domain.csproj" />
+    <ProjectReference Include="..\..\src\MeiliShop.Application\MeiliShop.Application.csproj" />
+    <ProjectReference Include="..\..\src\MeiliShop.Infrastructure\MeiliShop.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\MeiliShop.Api\MeiliShop.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+
+</Project>

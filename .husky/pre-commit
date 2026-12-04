@@ -1,0 +1,6 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# pre-commit 只做秒级检查：空白字符与格式校验。
+# 编译与测试放 pre-push，避免每次提交都等十几秒（人会开始用 --no-verify 绕过，钩子就形同虚设）。
+dotnet husky run --group pre-commit
