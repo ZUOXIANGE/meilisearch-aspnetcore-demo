@@ -61,7 +61,7 @@
     <!-- 版本必须与 Microsoft.Testing.Platform 主版本对齐（xunit.v3 4.x 拉起的是 2.5.2），
          否则 TRX 报告扩展会因与宿主版本不匹配而不被注册。
          注意：XML 注释内不能出现连续双连字符，所以这里不写命令行开关原文。 -->
-    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.2" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
     <!-- Testcontainers 核心包即可跑自定义镜像（Meilisearch 无专用模块） -->
     <PackageVersion Include="Testcontainers" Version="4.17.0" />
