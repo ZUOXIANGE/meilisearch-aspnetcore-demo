@@ -6,7 +6,7 @@ namespace MeiliShop.Infrastructure.Diagnostics;
 /// <summary>
 /// 检索链路的 OTel 埋点。
 /// Meilisearch 没有官方 OpenTelemetry instrumentation，因此 ActivitySource 与 Meter 均由我们自己定义，
-/// 通过 <see cref="SearchInstrumentationHandler"/>（HTTP 层）与适配器（语义层）两处打点。
+/// 通过 <see cref="MeiliShop.Infrastructure.Search.SearchInstrumentationHandler"/>（HTTP 层）与适配器（语义层）两处打点。
 /// </summary>
 public static class SearchDiagnostics
 {

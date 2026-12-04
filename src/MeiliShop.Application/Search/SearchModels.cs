@@ -19,7 +19,7 @@ public sealed record ProductSearchHit(
     IReadOnlyList<string> Tags,
     bool IsOnSale,
     DateTimeOffset CreatedAt,
-    /// <summary>字段名 → 带 &lt;em&gt; 标记的 HTML 片段。渲染前必须转义或按标签白名单重建，禁止直接 innerHTML。</summary>
+    // 字段名 → 带 <mark> 标记的 HTML 片段。渲染前必须转义或按标签白名单重建，禁止直接 innerHTML。
     IReadOnlyDictionary<string, string> Highlighted);
 
 /// <summary>搜索用例的输出。刻意不暴露 SDK 的 SearchResult 类型，避免 Meilisearch 类型泄漏到 Api 层。</summary>

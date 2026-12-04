@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Channels;
 using MeiliShop.Application.Abstractions;
 using MeiliShop.Application.Common;
@@ -15,6 +16,8 @@ namespace MeiliShop.Infrastructure.Sync;
 /// 生产应改为 Outbox 表（同事务写入）+ 后台投递，本示例为保持可读性做了简化。
 /// </para>
 /// </summary>
+[SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix",
+    Justification = "实现的就是有界 Channel 队列，Queue 后缀是准确的领域命名")]
 public sealed class ChannelIndexSyncQueue : IIndexSyncQueue
 {
     private readonly Channel<IndexSyncJob> _channel = Channel.CreateBounded<IndexSyncJob>(

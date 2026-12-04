@@ -7,6 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <InvariantGlobalization>false</InvariantGlobalization>
 
+    <!-- 开启文档文件生成，否则 IDE0005（删除不必要的 using）不会生效，
+         .editorconfig 里把它设为 warning 也就形同虚设。CS1591 关掉：示例代码不强制每个成员写 XML 注释。 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
     <!-- 代码分析：Recommended 档位，仅暴露真实风险，不把风格偏好变成构建噪音 -->
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisMode>Recommended</AnalysisMode>
@@ -21,7 +25,7 @@
          CA1873: 结构化日志的参数计算成本可接受，不为示例引入 LoggerMessage
          CA1707: 测试方法名使用蛇形命名以表达规则语义
          CA1303/CA1062/CA1812: 示例代码噪音 -->
-    <NoWarn>$(NoWarn);CA1848;CA2007;CA1031;CA1000;CA1305;CA1873;CA1707;CA1303;CA1062;CA1812;CA1852</NoWarn>
+    <NoWarn>$(NoWarn);CA1848;CA2007;CA1031;CA1000;CA1305;CA1873;CA1707;CA1303;CA1062;CA1812;CA1852;CS1591</NoWarn>
 
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>

@@ -1,5 +1,11 @@
 # MeiliShop · ASP.NET Core + Meilisearch 商品检索示例
 
+[![CI](https://github.com/ZUOXIANGE/meilisearch-aspnetcore-demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ZUOXIANGE/meilisearch-aspnetcore-demo/actions/workflows/ci.yml)
+[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Meilisearch](https://img.shields.io/badge/Meilisearch-1.59.0-FF5CAA)](https://www.meilisearch.com/)
+[![xUnit](https://img.shields.io/badge/xUnit-v3-512BD4)](https://xunit.net/)
+[![Tests](https://img.shields.io/badge/tests-44%20passed-2ea44f)](https://github.com/ZUOXIANGE/meilisearch-aspnetcore-demo/actions/workflows/ci.yml)
+
 一个可直接运行的电商商品检索服务：ASP.NET Core Minimal API 承接业务与契约，Meilisearch 承担检索，SQLite 作为主库，附带一个单文件 HTML 演示页（含请求调试台）。
 
 ## 快速开始
@@ -119,6 +125,23 @@ dotnet test MeiliShop.slnx -c Debug
 - `MeiliShop.ArchTests`：6 条分层规则（Domain 零依赖、Application 不碰 SDK、Api 不碰 EF Core / Meilisearch SDK）。
 
 架构测试必须 Debug 运行（依赖 PDB）。
+
+## CI
+
+`.github/workflows/ci.yml` 在 `push`（main）、`pull_request` 与手动触发时执行，单 job 串行：
+
+| 步骤 | 命令 | 目的 |
+|---|---|---|
+| Restore | `dotnet restore MeiliShop.slnx` | 还原依赖，NuGet 包缓存按 `Directory.Packages.props` 哈希 |
+| 格式校验 | `dotnet format whitespace --verify-no-changes` | 拦住换行与空白污染，避免格式 diff 混入功能提交 |
+| Build | `dotnet build -warnaserror` | 警告即错误；IDE0005（多余 using）也在其中生效 |
+| Test | `dotnet test -c Debug` | 44 个测试，含 Testcontainers 拉起的真实 Meilisearch 容器 |
+
+两个刻意的选择：
+
+- **必须 Debug**：ArchUnitNET 靠 PDB 解析程序集依赖，Release 下规则会静默失真。
+- **不 mock 检索引擎**：端到端测试真的起 `getmeili/meilisearch:v1.59.0` 容器。GitHub 托管 runner 自带 Docker，这是能跑通的；换到无 Docker 的 runner 需要给这批测试打 trait 并单独分流。
+
 
 ## 已知限制（诚实说明）
 

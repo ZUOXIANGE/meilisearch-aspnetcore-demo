@@ -1,4 +1,3 @@
-using MeiliShop.Application.Abstractions;
 using MeiliShop.Application.Common;
 using MeiliShop.Application.Search;
 using MeiliShop.Domain.Products;
@@ -101,7 +100,7 @@ public sealed record SearchHitDto(
     IReadOnlyList<string> Tags,
     bool IsOnSale,
     DateTimeOffset CreatedAt,
-    /// <summary>字段名 → 含 &lt;mark&gt; 标签的片段。前端必须按标签白名单重建，禁止直接 innerHTML。</summary>
+    // 字段名 → 含 <mark> 标签的片段。前端必须按标签白名单重建，禁止直接 innerHTML。
     IReadOnlyDictionary<string, string> Highlighted);
 
 public sealed record SearchResultDto(
